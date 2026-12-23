@@ -505,3 +505,20 @@ def test_confirmation_representations_hide_signed_token() -> None:
 
     response = challenge.to_mcp_response(summary="Confirm order")
     assert response["confirmation_token"] == challenge.token
+
+
+def test_prompt_summary_strips_unicode_format_characters() -> None:
+    challenge = ConfirmationChallenge(
+        token="unused",
+        tool_name="approve\u202eorder\u200b",
+        workspace_id="订\u2066单\u2069",
+        actor_id="\u200d\ufeff",
+        args_sha256="a" * 64,
+        issued_at=100.0,
+        expires_at=160.0,
+        nonce="unused",
+    )
+
+    assert challenge.format_prompt_summary(now=100.0) == (
+        "Confirm approveorder in workspace 订单 as unknown (expires in 60s)"
+    )

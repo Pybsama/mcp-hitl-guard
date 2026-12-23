@@ -11,6 +11,7 @@ import re
 import secrets
 import threading
 import time
+import unicodedata
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -80,10 +81,11 @@ _WHITESPACE_RE = re.compile(r"\s+")
 
 
 def _safe_display_field(value: str, *, max_chars: int = 64) -> str:
-    """Strip ANSI/control chars, collapse whitespace, and cap length for prompt display."""
+    """Remove terminal controls and Unicode format characters before capping the label."""
     cleaned = _ANSI_ESCAPE_RE.sub("", value)
     cleaned = cleaned.replace("\r", " ").replace("\n", " ").replace("\t", " ")
     cleaned = _CONTROL_CHARS_RE.sub("", cleaned)
+    cleaned = "".join(ch for ch in cleaned if unicodedata.category(ch) != "Cf")
     cleaned = _WHITESPACE_RE.sub(" ", cleaned).strip()
     if not cleaned:
         return "unknown"
